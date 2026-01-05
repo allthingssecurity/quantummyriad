@@ -3,7 +3,7 @@
     <head>
     
         <script src='Box2dWeb.min.js'></script>
-        <script src="Three.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
         <script src="keyboard.js"></script>
         <script src="jquery.js"></script>
         <script src="maze.js"></script>
@@ -21,12 +21,110 @@
                 mazeDimension  = 11,
                 planeMesh      = undefined,
                 ballMesh       = undefined,
-                ballRadius     = 0.25,
+                ballRadius     = 0.12,
                 keyAxis        = [0, 0],
-                ironTexture    = THREE.ImageUtils.loadTexture('/ball.png'),
-                planeTexture   = THREE.ImageUtils.loadTexture('/concrete.png'),
-                brickTexture   = THREE.ImageUtils.loadTexture('/brick.png'),
+                textureLoader  = new THREE.TextureLoader(),
+                ironTexture    = textureLoader.load('ball.png'),
+                planeTexture   = textureLoader.load('concrete.png'),
+                brickTexture   = textureLoader.load('brick.png'),
                 gameState      = undefined,
+                levelNumber    = 1,
+                quantumIndex   = 0,
+                quantumConcepts = [
+                    {title: "Superposition", text: "A quantum system can occupy multiple classically exclusive states at once until an observation is made. For a qubit, that means existing in a weighted blend of |0⟩ and |1⟩ with complex amplitudes. Measurement picks a definite outcome according to the amplitudes’ probabilities and disturbs the system in the process."},
+                    {title: "Uncertainty Principle", text: "Certain pairs of quantities, like position and momentum, cannot both be specified with arbitrary precision at the same time. This is not a limit of measurement gear but a fundamental feature: the more tightly a particle is localized in space, the more spread-out its momentum becomes, and vice versa. The trade‑off follows from the wave-like nature of quantum states."},
+                    {title: "Wave–Particle Duality", text: "Quantum objects behave like waves when they spread and interfere, and like particles when they deliver discrete clicks on a detector. The double‑slit experiment captures this duality: opening two paths yields an interference pattern that disappears if you gain which‑path information. What you can observe depends on the measurement setup."},
+                    {title: "Quantum Tunneling", text: "Particles can cross energy barriers that would stop them in classical physics because their wavefunction extends into and beyond the barrier. The small but nonzero transmission probability powers technologies like flash memory and scanning tunneling microscopes. In stars, tunneling helps protons fuse despite low thermal energies."},
+                    {title: "Entanglement", text: "Two or more systems can share a joint state with correlations that exceed any classical description. Measuring one immediately constrains predictions about the other, regardless of distance, without transmitting signals. Bell‑test experiments confirm these nonclassical correlations while respecting relativity."},
+                    {title: "Measurement Problem", text: "Quantum theory prescribes smooth, deterministic evolution, yet measurements yield single outcomes with apparent ‘collapse’ of the state. Different interpretations—such as Copenhagen, many‑worlds, or objective collapse—offer stories for how outcomes arise. The standard formalism predicts statistics well, but the mechanism of outcomes remains conceptually debated."},
+                    {title: "Spin", text: "Spin is an intrinsic, quantized form of angular momentum not due to literal rotation. It gives rise to magnetic moments and discrete measurement results, as shown by the Stern–Gerlach experiment. Electrons have spin‑1/2, which underpins qubits and the structure of the periodic table."},
+                    {title: "Pauli Exclusion", text: "Fermions—particles with half‑integer spin—cannot share the same quantum state. This rule forces electrons in atoms into different orbitals and shells, explaining chemical structure and the stability of matter. In bulk, exclusion generates degeneracy pressure, supporting white dwarf stars against collapse."},
+                    {title: "Schrödinger Equation", text: "This dynamical law governs how quantum states evolve in time under a Hamiltonian. In stationary situations it yields energy eigenstates, while in general it predicts interference and dispersion. Though linear and deterministic between measurements, it sets the stage for probabilistic outcomes when observables are read out."},
+                    {title: "Decoherence", text: "Interactions with the environment entangle a system with many uncontrollable degrees of freedom, rapidly suppressing interference between alternatives. The result is an apparent transition from quantum superpositions to classical mixtures in the observed basis. Decoherence explains why macroscopic objects behave classically without invoking explicit collapse."},
+                    {title: "Hilbert Space", text: "Quantum states are vectors in a complex inner‑product space where lengths and angles encode probabilities. Superposition is vector addition, and physical equivalence ignores overall phase. Normalization keeps total probability at one, and orthogonality represents perfectly distinguishable states."},
+                    {title: "Operators", text: "Physical observables correspond to Hermitian operators whose eigenvalues are the possible measurement results. Expectation values arise from inner products of states with these operators. Noncommuting operators reflect incompatible measurements and lead to uncertainty relations."},
+                    {title: "Eigenstates", text: "Measuring an observable returns one of its eigenvalues and places the system into the corresponding eigenstate, at least ideally. Repeating the same measurement immediately then yields the same value. Degenerate eigenstates require extra labels, and dynamics can mix them unless constrained by symmetries."},
+                    {title: "Commutators", text: "The commutator [A, B] = AB − BA captures how measurement order matters. When it is nonzero, the observables cannot be simultaneously sharp and their measurements disturb each other. Position and momentum provide the canonical example, tying directly to the uncertainty principle."},
+                    {title: "Born Rule", text: "The probability of each measurement outcome equals the squared magnitude of its amplitude in the system’s state. This simple rule links the wavefunction’s complex numbers to real‑world statistics. It also enforces normalization and underlies interference: probabilities come from squared sums, not sums of squares."},
+                    {title: "Dirac Notation", text: "Bra‑ket notation streamlines quantum expressions: kets |ψ⟩ denote states, bras ⟨φ| are duals, and ⟨φ|ψ⟩ is their inner product. Operators act on kets and can be expanded in outer products of eigenstates. The notation clarifies projections, resolutions of identity, and changes of basis."},
+                    {title: "Path Integral", text: "A system’s evolution can be viewed as a sum over all possible histories, each weighted by a complex phase set by the action. Constructive and destructive interference among paths recovers classical behavior via stationary phase. This viewpoint is powerful for fields, tunneling, and semiclassical approximations."},
+                    {title: "Density Matrix", text: "Beyond pure states, density operators describe statistical mixtures and subsystems entangled with environments. They predict measurement statistics via traces and evolve under unitary maps and noise channels. Purity and entropy quantify how mixed a state is and track decoherence."},
+                    {title: "No‑Cloning Theorem", text: "There is no universal machine that can copy an unknown quantum state without disturbance. The linearity of quantum evolution forbids it, preserving security in quantum cryptography. Teleportation avoids the limit by consuming entanglement and classical bits, not by duplicating a state."},
+                    {title: "Bell’s Theorem", text: "No local hidden‑variable model can reproduce all the correlations predicted by quantum mechanics. Bell inequalities quantify this gap, and precise experiments have repeatedly violated them while closing major loopholes. Nature admits nonclassical correlations yet remains signal‑local, consistent with relativity."},
+                    {title: "Qubits", text: "A qubit is a controllable two‑level system whose states span a Bloch sphere of possibilities. Single‑ and two‑qubit gates enact rotations and entangling operations to perform algorithms. Real devices include superconducting circuits, trapped ions, spins in semiconductors, and photons."},
+                    {title: "Quantum Teleportation", text: "Teleportation transfers an unknown state from sender to receiver using shared entanglement and two classical bits. The original is destroyed by measurement, so no copying or faster‑than‑light signaling occurs. The protocol is a building block for quantum networks and repeaters."},
+                    {title: "Quantum Error Correction", text: "Logical qubits are encoded across many physical qubits so that errors can be detected and corrected without learning the encoded information. Stabilizer codes and fault‑tolerant circuits keep noise below a threshold to enable scalable computation. Overhead is substantial but steadily improving."},
+                    {title: "Topological Qubits", text: "In topological approaches, information is stored nonlocally—often in anyonic excitations—so local noise has limited effect. Gates arise from braiding worldlines and depend only on topology, not timing details. If realized robustly, such qubits could dramatically reduce error‑correction costs."},
+                    {title: "Adiabatic Theorem", text: "When a Hamiltonian changes slowly enough, a system starting in one of its eigenstates stays in the corresponding instantaneous eigenstate. This principle underlies adiabatic quantum computing and ground‑state preparation. Gaps to other states set how slow ‘slow enough’ must be."},
+                    {title: "Quantum Zeno Effect", text: "Frequent measurements can inhibit a system's evolution by continually projecting it back toward its initial state. The effect highlights how observation changes dynamics and has been demonstrated in cold atoms and ions. Its converse, the anti‑Zeno effect, can accelerate transitions under certain conditions."}
+                ],
+                // Common quantum misconceptions - shown when hitting obstacles
+                quantumMisconceptions = [
+                    {myth: "Observation requires consciousness", truth: "Measurement doesn't need a conscious observer—any physical interaction that records information counts. A detector, camera, or even air molecules can 'observe' a quantum system."},
+                    {myth: "Schrödinger's cat is literally alive AND dead", truth: "The cat thought experiment highlights the absurdity of applying quantum superposition to macroscopic objects. Decoherence prevents cats from existing in superposition—it's a teaching tool, not a physical claim."},
+                    {myth: "Quantum entanglement allows faster-than-light communication", truth: "Entanglement creates correlations, not signals. You can't send information because measurement outcomes appear random until you compare notes classically."},
+                    {myth: "Electrons orbit the nucleus like planets", truth: "Electrons exist as probability clouds (orbitals), not discrete paths. Their positions are fundamentally uncertain until measured."},
+                    {myth: "Quantum computers try all answers simultaneously", truth: "Quantum computers use interference to amplify correct answers. They don't 'try everything at once'—they cleverly cancel wrong paths."},
+                    {myth: "The Heisenberg Uncertainty Principle is about measurement disturbance", truth: "Uncertainty is intrinsic to wave-like quantum states, not just a measurement limitation. A particle literally doesn't have precise position AND momentum simultaneously."},
+                    {myth: "Quantum effects only happen at tiny scales", truth: "Quantum effects can manifest macroscopically in superconductors, superfluids, and laser light. Scale matters for decoherence, not the physics itself."},
+                    {myth: "Wave function collapse is a physical process", truth: "Collapse may be a mathematical convenience, not a real event. Interpretations like many-worlds avoid collapse entirely."},
+                    {myth: "Quantum tunneling lets particles move faster than light", truth: "Tunneling doesn't violate relativity. The particle doesn't travel through the barrier—the wavefunction extends through it probabilistically."},
+                    {myth: "Quantum randomness means anything can happen", truth: "Quantum randomness is precisely constrained by probability amplitudes. Outcomes follow strict statistical rules, not chaos."},
+                    {myth: "Quantum mechanics only applies to physics labs", truth: "Quantum effects underpin chemistry, biology (photosynthesis, bird navigation), electronics, and MRI machines."},
+                    {myth: "Spin means the particle is physically spinning", truth: "Quantum spin is an intrinsic property with no classical analog. Electrons aren't tiny rotating spheres."},
+                    {myth: "The double-slit experiment proves particles 'know' they're being watched", truth: "Particles don't have awareness. The interference pattern disappears when which-path information becomes physically available, conscious or not."},
+                    {myth: "Quantum healing and quantum manifestation are real applications", truth: "These are pseudoscience. Quantum mechanics governs subatomic behavior, not thoughts, wellness, or luck."},
+                    {myth: "A qubit can store infinite information", truth: "A qubit stores exactly one bit when measured. Its power comes from superposition during computation, not storage capacity."},
+                    {myth: "Teleportation moves matter instantly across space", truth: "Quantum teleportation transfers quantum states, not matter. It requires a classical channel and destroys the original."},
+                    {myth: "Decoherence solves the measurement problem", truth: "Decoherence explains why we don't see superpositions, but doesn't explain why one specific outcome occurs."},
+                    {myth: "Parallel universes are proven by quantum mechanics", truth: "Many-worlds is one interpretation among several. It's philosophically motivated, not experimentally proven."}
+                ],
+                misconceptionIndex = 0,
+                // Audio
+                audioCtx       = undefined,
+                masterGain     = undefined,
+                sfxEnabled     = true,
+                _lastMoveSnd   = 0,
+            // Book and levels
+                conceptsPerLevel = 10,
+                currentConceptInLevel = 0,
+                bookPages      = [],
+                prevGameState  = undefined,
+                levelCompletePending = false,
+                // Lives system
+                lives = 3,
+                maxLives = 3,
+                
+                _lastMoveSnd   = 0,
+                spawnSafeTimer = 0,
+                hitLastReason  = '',
+            // Hazards and power-ups
+                gates = [], gateMeshes = [],
+                lasers = [], laserMeshes = [],
+                spikes = [], spikeMeshes = [],
+                powerups = [], powerupMeshes = [],
+                shieldCharges = 0,
+                slowTimeTimer = 0,
+                magnetTimer = 0,
+                hazardTime = 0,
+            // Obstacles
+                hazardPositions = [],
+                enemySpecs = [],
+                enemyBodies = [],
+                enemyMeshes = [],
+                // Sprite enemies (use only the 3 PNGs as requested)
+                spriteSources = ['khujli.png','rahul.png','tharoor.png'],
+                spriteSheetRows = 4,
+                spriteSheetCols = 4,
+                spriteEnemies = [],
+                spriteEnemyMeshes = [],
+                verticalEnemies = [],
+                verticalEnemyMeshes = [],
+                spriteConfig = {
+                    'khujli.png': {w: 0.30, h: 0.45},
+                    'rahul.png':  {w: 0.30, h: 0.45},
+                    'tharoor.png':{w: 0.30, h: 0.45}
+                },
 
             // Box2D shortcuts
                 b2World        = Box2D.Dynamics.b2World,
@@ -56,7 +154,7 @@
                 fixDef.density = 1.0;
                 fixDef.friction = 0.0;
                 fixDef.restitution = 0.25;
-                fixDef.shape = new b2CircleShape(ballRadius);
+                fixDef.shape = new b2CircleShape(0.12);
                 wBall.CreateFixture(fixDef);
 
                 // Create the maze.
@@ -72,26 +170,28 @@
                         }
                     }
                 }
+
+                // Sprite enemies are handled outside physics; keep Box2D list empty
+                enemyBodies = [];
             }
             
             
             function generate_maze_mesh(field) {
-                var dummy = new THREE.Geometry();
+                var group = new THREE.Group();
+                var geometry = new THREE.BoxGeometry(1, 1, 1);
+                var material = new THREE.MeshPhongMaterial({map: brickTexture});
                 for (var i = 0; i < field.dimension; i++) {
                     for (var j = 0; j < field.dimension; j++) {
                         if (field[i][j]) {
-                            var geometry = new THREE.CubeGeometry(1,1,1,1,1,1);
-                            var mesh_ij = new THREE.Mesh(geometry);
+                            var mesh_ij = new THREE.Mesh(geometry, material);
                             mesh_ij.position.x = i;
                             mesh_ij.position.y = j;
                             mesh_ij.position.z = 0.5;
-                            THREE.GeometryUtils.merge(dummy, mesh_ij);
+                            group.add(mesh_ij);
                         }
                     }
                 }
-                var material = new THREE.MeshPhongMaterial({map: brickTexture});
-                var mesh = new THREE.Mesh(dummy, material)
-                return mesh;
+                return group;
             }
 
 
@@ -100,15 +200,19 @@
                 // Create the scene object.
                 scene = new THREE.Scene();
 
-                // Add the light.
-                light= new THREE.PointLight(0xffffff, 1);
+                // Add ambient light for better visibility
+                var ambientLight = new THREE.AmbientLight(0x404040);
+                scene.add(ambientLight);
+
+                // Add the point light.
+                light = new THREE.PointLight(0xffffff, 1);
                 light.position.set(1, 1, 1.3);
                 scene.add(light);
-                
+
                 // Add the ball.
-                g = new THREE.SphereGeometry(ballRadius, 32, 16);
-                m = new THREE.MeshPhongMaterial({map:ironTexture});
-                ballMesh = new THREE.Mesh(g, m);
+                var ballGeo = new THREE.SphereGeometry(ballRadius, 32, 16);
+                var ballMat = new THREE.MeshPhongMaterial({map: ironTexture});
+                ballMesh = new THREE.Mesh(ballGeo, ballMat);
                 ballMesh.position.set(1, 1, ballRadius);
                 scene.add(ballMesh);
 
@@ -122,16 +226,34 @@
                 mazeMesh = generate_maze_mesh(maze);
                 scene.add(mazeMesh);
 
+                // Temporarily disable hazards while stabilizing sprites
+                clearHazards();
+
+                // Initialize sprite enemies
+                initSpriteEnemies();
+
                 // Add the ground.
-                g = new THREE.PlaneGeometry(mazeDimension*10, mazeDimension*10, mazeDimension, mazeDimension);
+                var planeGeo = new THREE.PlaneGeometry(mazeDimension*10, mazeDimension*10, mazeDimension, mazeDimension);
                 planeTexture.wrapS = planeTexture.wrapT = THREE.RepeatWrapping;
                 planeTexture.repeat.set(mazeDimension*5, mazeDimension*5);
-                m = new THREE.MeshPhongMaterial({map:planeTexture});
-                planeMesh = new THREE.Mesh(g, m);
+                var planeMat = new THREE.MeshPhongMaterial({map: planeTexture});
+                planeMesh = new THREE.Mesh(planeGeo, planeMat);
                 planeMesh.position.set((mazeDimension-1)/2, (mazeDimension-1)/2, 0);
-                planeMesh.rotation.set(Math.PI/2, 0, 0);
                 scene.add(planeMesh);                
 
+                // Initialize hazards/powerups visuals
+                initHazards();
+
+            }
+
+
+            function levelDifficulty() {
+                // Increase difficulty with level: more speed, less friction.
+                var baseFriction = 0.95;
+                var baseForce = 0.25;
+                var friction = Math.max(0.80, baseFriction - (levelNumber-1) * 0.02);
+                var force = baseForce + (levelNumber-1) * 0.05;
+                return {friction: friction, force: force};
             }
 
 
@@ -139,16 +261,36 @@
 
                 // Apply "friction". 
                 var lv = wBall.GetLinearVelocity();
-                lv.Multiply(0.95);
+                var diff = levelDifficulty();
+                lv.Multiply(diff.friction);
                 wBall.SetLinearVelocity(lv);
                 
                 // Apply user-directed force.
-                var f = new b2Vec2(keyAxis[0]*wBall.GetMass()*0.25, keyAxis[1]*wBall.GetMass()*0.25);
+                var f = new b2Vec2(keyAxis[0]*wBall.GetMass()*levelDifficulty().force, keyAxis[1]*wBall.GetMass()*levelDifficulty().force);
                 wBall.ApplyImpulse(f, wBall.GetPosition());          
                 keyAxis = [0,0];
 
                 // Take a time step.
-                wWorld.Step(1/60, 8, 3);
+                var dt = 1/60 * (slowTimeTimer>0 ? 0.5 : 1.0);
+                wWorld.Step(dt, 8, 3);
+
+                // Bounce enemies off walls by checking maze occupancy and reversing velocity on collision
+                for (var i = 0; i < enemyBodies.length; i++) {
+                    var b = enemyBodies[i];
+                    var p = b.GetPosition();
+                    var v = b.GetLinearVelocity();
+                    var nextX = p.x + v.x * dt;
+                    var nextY = p.y + v.y * dt;
+                    // If next step hits a wall cell, invert the velocity component
+                    var ix = Math.floor(nextX + 0.5);
+                    var iy = Math.floor(nextY + 0.5);
+                    if (ix >=0 && iy >=0 && ix < maze.dimension && iy < maze.dimension && maze[ix][iy]) {
+                        // check which axis hit harder
+                        if (maze[Math.floor(p.x + 0.5)][iy]) { v.y = -v.y; }
+                        if (maze[ix][Math.floor(p.y + 0.5)]) { v.x = -v.x; }
+                        b.SetLinearVelocity(v);
+                    }
+                }
             }
             
 
@@ -160,16 +302,9 @@
                 ballMesh.position.x += stepX;
                 ballMesh.position.y += stepY;
 
-                // Update ball rotation.
-                var tempMat = new THREE.Matrix4();
-                tempMat.makeRotationAxis(new THREE.Vector3(0,1,0), stepX/ballRadius);
-                tempMat.multiplySelf(ballMesh.matrix);
-                ballMesh.matrix = tempMat;
-                tempMat = new THREE.Matrix4();
-                tempMat.makeRotationAxis(new THREE.Vector3(1,0,0), -stepY/ballRadius);
-                tempMat.multiplySelf(ballMesh.matrix);
-                ballMesh.matrix = tempMat;
-                ballMesh.rotation.getRotationFromMatrix(ballMesh.matrix);
+                // Update ball rotation (simplified for new Three.js)
+                ballMesh.rotation.x -= stepY / ballRadius;
+                ballMesh.rotation.y += stepX / ballRadius;
                 
                 // Update camera and light positions.
                 camera.position.x += (ballMesh.position.x - camera.position.x) * 0.1;
@@ -178,6 +313,300 @@
                 light.position.x = camera.position.x;
                 light.position.y = camera.position.y;
                 light.position.z = camera.position.z - 3.7;
+
+                // Update horizontal patrol obstacles
+                for (var i = 0; i < spriteEnemies.length; i++){
+                    var se = spriteEnemies[i];
+                    se.x += se.vx * (slowTimeTimer>0 ? 0.5 : 1.0) * (1/60);
+                    if (se.x < se.minX){ se.x = se.minX; se.vx = Math.abs(se.vx); }
+                    if (se.x > se.maxX){ se.x = se.maxX; se.vx = -Math.abs(se.vx); }
+                    var mesh = spriteEnemyMeshes[i];
+                    if (mesh){
+                        mesh.position.x = se.x;
+                        mesh.position.y = se.y;
+                    }
+                }
+
+                // Update vertical patrol obstacles
+                for (var j = 0; j < verticalEnemies.length; j++){
+                    var ve = verticalEnemies[j];
+                    ve.y += ve.vy * (slowTimeTimer>0 ? 0.5 : 1.0) * (1/60);
+                    if (ve.y < ve.minY){ ve.y = ve.minY; ve.vy = Math.abs(ve.vy); }
+                    if (ve.y > ve.maxY){ ve.y = ve.maxY; ve.vy = -Math.abs(ve.vy); }
+                    var vmesh = verticalEnemyMeshes[j];
+                    if (vmesh){
+                        vmesh.position.x = ve.x;
+                        vmesh.position.y = ve.y;
+                    }
+                }
+
+                // Decay spawn safety timer
+                if (spawnSafeTimer>0) { spawnSafeTimer = Math.max(0, spawnSafeTimer - 1/60); }
+            }
+
+            function updateLevelHud(){
+                levelNumber = Math.max(1, Math.floor((mazeDimension-1)/2 - 4));
+                $('#level').html('Level ' + levelNumber + ' — Concept ' + ((quantumIndex % conceptsPerLevel)+1) + '/' + conceptsPerLevel);
+            }
+
+
+            // -------- Hazard helpers --------
+            function randInt(n){ return Math.floor(Math.random()*n); }
+            function randomOpenCells(count) {
+                var cells = [];
+                for (var i=1;i<maze.dimension-1;i++){
+                    for (var j=1;j<maze.dimension-1;j++){
+                        if (!maze[i][j]){
+                            // avoid start and exit corridor vicinity
+                            if ((i<=2 && j<=2) || (i>=maze.dimension-2 && j==maze.dimension-2)) continue;
+                            cells.push([i,j]);
+                        }
+                    }
+                }
+                for (var k=cells.length-1;k>0;k--){ var r=randInt(k+1); var tmp=cells[k]; cells[k]=cells[r]; cells[r]=tmp; }
+                return cells.slice(0, Math.min(count, cells.length));
+            }
+
+            function clearHazards(){
+                // remove meshes from scene
+                (gateMeshes||[]).forEach(function(m){ scene.remove(m); });
+                (laserMeshes||[]).forEach(function(m){ scene.remove(m); });
+                (spikeMeshes||[]).forEach(function(m){ scene.remove(m); });
+                (powerupMeshes||[]).forEach(function(m){ scene.remove(m); });
+                gates=[]; gateMeshes=[]; lasers=[]; laserMeshes=[]; spikes=[]; spikeMeshes=[]; powerups=[]; powerupMeshes=[];
+                shieldCharges = 0; slowTimeTimer = 0; magnetTimer = 0; hazardTime = 0;
+            }
+
+            function initHazards(){
+                // Disabled - only using moving obstacles for cleaner gameplay
+                clearHazards();
+            }
+
+            // Function to load image and remove white background
+            function loadTextureWithTransparency(src, callback) {
+                var img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = function() {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+
+                    // Get image data and make white/near-white pixels transparent
+                    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    var data = imageData.data;
+                    for (var i = 0; i < data.length; i += 4) {
+                        var r = data[i];
+                        var g = data[i + 1];
+                        var b = data[i + 2];
+                        // If pixel is white or near-white, make it transparent
+                        if (r > 240 && g > 240 && b > 240) {
+                            data[i + 3] = 0; // Set alpha to 0
+                        }
+                    }
+                    ctx.putImageData(imageData, 0, 0);
+
+                    // Create texture from canvas
+                    var texture = new THREE.CanvasTexture(canvas);
+                    texture.needsUpdate = true;
+                    callback(texture);
+                };
+                img.src = src;
+            }
+
+            // Pre-loaded textures with transparency
+            var obstacleTexturesReady = [null, null, null];
+            var texturesLoaded = 0;
+
+            function initSpriteEnemies(){
+                // Clear old obstacles
+                if (spriteEnemyMeshes && spriteEnemyMeshes.length){ spriteEnemyMeshes.forEach(function(m){ scene.remove(m); }); }
+                if (verticalEnemyMeshes && verticalEnemyMeshes.length){ verticalEnemyMeshes.forEach(function(m){ scene.remove(m); }); }
+                spriteEnemies = []; spriteEnemyMeshes = [];
+                verticalEnemies = []; verticalEnemyMeshes = [];
+
+                // Load textures with white background removed
+                var textureSources = ['khujli.png', 'rahul.png', 'tharoor.png'];
+
+                function createSpritesWhenReady() {
+                    if (texturesLoaded < 3) return; // Wait for all textures
+                    actuallyCreateSprites();
+                }
+
+                // Load all textures
+                if (!obstacleTexturesReady[0]) {
+                    textureSources.forEach(function(src, idx) {
+                        loadTextureWithTransparency(src, function(texture) {
+                            obstacleTexturesReady[idx] = texture;
+                            texturesLoaded++;
+                            createSpritesWhenReady();
+                        });
+                    });
+                } else {
+                    // Textures already loaded
+                    actuallyCreateSprites();
+                }
+            }
+
+            function actuallyCreateSprites() {
+                var obstacleTextures = obstacleTexturesReady;
+
+                // Fewer obstacles, but well-placed
+                var count = Math.min(2 + Math.floor(levelNumber/2), 5);
+                var cells = randomOpenCells(count * 2);
+
+                for (var i = 0; i < count && i < cells.length; i++){
+                    var c = cells[i];
+                    var y = c[1];
+                    var x0 = c[0];
+
+                    // Find patrol range - needs at least 2 units to patrol
+                    var minX = x0, maxX = x0;
+                    while(minX - 1 > 0 && !maze[minX - 1][y]) minX--;
+                    while(maxX + 1 < maze.dimension && !maze[maxX + 1][y]) maxX++;
+
+                    // Skip if patrol range too small
+                    if (maxX - minX < 2) continue;
+
+                    var speed = 0.8 + 0.15 * levelNumber;
+
+                    // Create sprite with PNG texture - small size (0.25 wide, 0.35 tall for portrait)
+                    var spriteMat = new THREE.SpriteMaterial({
+                        map: obstacleTextures[i % 3],
+                        transparent: true
+                    });
+                    var sprite = new THREE.Sprite(spriteMat);
+                    sprite.scale.set(0.25, 0.35, 1); // small portrait size
+                    sprite.position.set(x0, y, 0.20);
+                    scene.add(sprite);
+                    spriteEnemyMeshes.push(sprite);
+                    spriteEnemies.push({x: x0, y: y, vx: (i % 2 ? 1 : -1) * speed, minX: minX + 0.3, maxX: maxX - 0.3});
+                }
+
+                // Vertical patrol obstacles - only 1-2
+                var vcount = Math.min(1 + Math.floor(levelNumber / 4), 2);
+                var vcells = randomOpenCells(vcount * 2);
+
+                for (var j = 0; j < vcount && j < vcells.length; j++){
+                    var c2 = vcells[j];
+                    var x0b = c2[0], y0b = c2[1];
+
+                    var minY = y0b, maxY = y0b;
+                    while(minY - 1 > 0 && !maze[x0b][minY - 1]) minY--;
+                    while(maxY + 1 < maze.dimension && !maze[x0b][maxY + 1]) maxY++;
+
+                    // Skip if patrol range too small
+                    if (maxY - minY < 2) continue;
+
+                    var spriteMat2 = new THREE.SpriteMaterial({
+                        map: obstacleTextures[(j + 1) % 3],
+                        transparent: true
+                    });
+                    var sprite2 = new THREE.Sprite(spriteMat2);
+                    sprite2.scale.set(0.25, 0.35, 1);
+                    sprite2.position.set(x0b, y0b, 0.20);
+                    scene.add(sprite2);
+                    verticalEnemyMeshes.push(sprite2);
+                    var vspeed = 0.7 + 0.12 * levelNumber;
+                    verticalEnemies.push({x: x0b, y: y0b, vy: (j % 2 ? 1 : -1) * vspeed, minY: minY + 0.3, maxY: maxY - 0.3});
+                }
+            }
+
+            function pointSegDist(px,py, x1,y1, x2,y2){
+                var vx = x2-x1, vy = y2-y1;
+                var wx = px-x1, wy = py-y1;
+                var c1 = vx*wx + vy*wy;
+                if (c1 <= 0) return Math.sqrt(wx*wx + wy*wy);
+                var c2 = vx*vx + vy*vy;
+                if (c2 <= c1) { var dx=px-x2, dy=py-y2; return Math.sqrt(dx*dx + dy*dy); }
+                var b = c1/c2; var bx = x1 + b*vx, by = y1 + b*vy; var dx=px-bx, dy=py-by; return Math.sqrt(dx*dx+dy*dy);
+            }
+
+            function hitHazard(){
+                if (shieldCharges>0){ shieldCharges -= 1; playTone(330, 0.12, 'sawtooth'); return false; }
+
+                // Get misconception and add to book
+                var misconception = quantumMisconceptions[misconceptionIndex % quantumMisconceptions.length];
+                misconceptionIndex++;
+
+                // Add misconception to book (marked as misconception)
+                bookPages.push({
+                    title: '❌ ' + misconception.myth,
+                    text: misconception.truth,
+                    type: 'misconception'
+                });
+
+                // Lose a life
+                lives--;
+                updateLivesHud();
+                playTone(200, 0.3, 'sawtooth'); // hit sound
+
+                if (lives > 0) {
+                    // Still have lives - show brief misconception message then continue
+                    $('#misconception-myth').text('MYTH: "' + misconception.myth + '"');
+                    $('#misconception-truth').text('REALITY: ' + misconception.truth);
+                    $('#fail-title').text('Oops! Lost a life (' + lives + ' remaining)');
+                    $('#retry').text('Continue');
+                    $('#fail').fadeIn(150);
+                    gameState = 'paused';
+                    return true;
+                } else {
+                    // No lives left - game over for this level
+                    $('#misconception-myth').text('MYTH: "' + misconception.myth + '"');
+                    $('#misconception-truth').text('REALITY: ' + misconception.truth);
+                    $('#fail-title').text('Game Over! No lives left.');
+                    $('#retry').text('Retry Level');
+                    $('#fail').fadeIn(150);
+                    gameState = 'paused';
+                    return true;
+                }
+            }
+
+            function updateLivesHud(){
+                var heartsStr = '';
+                for(var i = 0; i < maxLives; i++){
+                    heartsStr += (i < lives) ? '❤️ ' : '🖤 ';
+                }
+                $('#lives').html(heartsStr);
+            }
+
+            // -------- Sound helpers --------
+            function initAudio() {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.30; // higher default volume
+                    masterGain.connect(audioCtx.destination);
+                } catch (e) {
+                    sfxEnabled = false;
+                }
+            }
+
+            function playTone(freq, time, type) {
+                if(!sfxEnabled || !audioCtx) return;
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.value = freq;
+                gain.gain.value = 0.0001;
+                osc.connect(gain);
+                gain.connect(masterGain);
+                var now = audioCtx.currentTime;
+                gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + time);
+                osc.start(now);
+                osc.stop(now + time + 0.02);
+            }
+
+            function playWinFanfare() {
+                // Simple arpeggio
+                var base = 440; // A4
+                var now = audioCtx ? audioCtx.currentTime : 0;
+                var notes = [base, base*1.25, base*1.5, base*2.0, base*2.5, base*3.0];
+                notes.forEach(function(n, i){
+                    setTimeout(function(){ playTone(n, 0.18, 'triangle'); }, i*140);
+                });
             }
 
 
@@ -190,13 +619,13 @@
                         maze[mazeDimension-1][mazeDimension-2] = false;
                         createPhysicsWorld();
                         createRenderWorld();
+                        spawnSafeTimer = 2.0; // 2s of grace
                         camera.position.set(1, 1, 5);
                         light.position.set(1, 1, 1.3);
                         light.intensity = 0;
-                        var level = Math.floor((mazeDimension-1)/2 - 4);
-                        $('#level').html('Level ' + level);
-                        gameState = 'fade in';
-                        break;
+                updateLevelHud();
+                gameState = 'fade in';
+                break;
                         
                     case 'fade in':
                         light.intensity += 0.1 * (1.0 - light.intensity);
@@ -216,11 +645,61 @@
                         var mazeX = Math.floor(ballMesh.position.x + 0.5);
                         var mazeY = Math.floor(ballMesh.position.y + 0.5);
                         if (mazeX == mazeDimension && mazeY == mazeDimension - 2) { 
-                            mazeDimension += 2;
-                            gameState = 'fade out';
+                            playWinFanfare();
+                            // Show quantum concept overlay; 10 concepts per level, then advance
+                            var concept = quantumConcepts[quantumIndex % quantumConcepts.length];
+                            $('#quantum-title').text(concept.title);
+                            $('#quantum-text').text(concept.text);
+                            // Add correct concept to book
+                            bookPages.push({
+                                title: '✅ ' + concept.title,
+                                text: concept.text,
+                                type: 'concept'
+                            });
+                            $('#quantum').fadeIn(150);
+                            currentConceptInLevel = (currentConceptInLevel + 1);
+                            levelCompletePending = (currentConceptInLevel % conceptsPerLevel === 0);
+                            quantumIndex++;
+                            gameState = 'concept';
+                            updateLevelHud();
                         }
+                        // Check for failure (collision with sprite enemies)
+                        // Check collision with horizontal patrol obstacles
+                        // Ball radius = 0.12, obstacle radius = 0.10, collision at ~0.20
+                        for (var i = 0; i < spriteEnemies.length; i++){
+                            var se = spriteEnemies[i];
+                            var dx = se.x - ballMesh.position.x;
+                            var dy = se.y - ballMesh.position.y;
+                            var dist = Math.sqrt(dx*dx + dy*dy);
+                            if (spawnSafeTimer <= 0 && dist < 0.20) {
+                                hitLastReason = 'enemy';
+                                if (hitHazard()) break;
+                            }
+                        }
+                        // Check collision with vertical patrol obstacles
+                        for (var j = 0; j < verticalEnemies.length; j++){
+                            var ve = verticalEnemies[j];
+                            var dx2 = ve.x - ballMesh.position.x;
+                            var dy2 = ve.y - ballMesh.position.y;
+                            var dist2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+                            if (spawnSafeTimer <= 0 && dist2 < 0.20) {
+                                hitLastReason = 'enemy';
+                                if (hitHazard()) break;
+                            }
+                        }
+                        // Only sprite collisions cause hits per your request
                         break;
                 
+                    case 'concept':
+                        // Keep rendering scene subtly during overlay
+                        renderer.render(scene, camera);
+                        break;
+
+                    case 'paused':
+                        // Paused: keep the last frame
+                        renderer.render(scene, camera);
+                        break;
+
                     case 'fade out':
                         updatePhysicsWorld();
                         updateRenderWorld();
@@ -248,7 +727,16 @@
             
 
             function onMoveKey(axis) {
+                if (gameState === 'concept' || gameState === 'paused') return; // ignore movement during overlay/book
                 keyAxis = axis.slice(0);
+                // subtle move blip (throttled)
+                if ((axis[0] !== 0 || axis[1] !== 0)) {
+                    var nowms = Date.now();
+                    if (nowms - _lastMoveSnd > 140) {
+                        playTone(220 + Math.random()*80, 0.05, 'square');
+                        _lastMoveSnd = nowms;
+                    }
+                }
             }
 
             
@@ -285,19 +773,159 @@
                 KeyboardJS.bind.key('i', function(){$('#instructions').show()}, 
                                          function(){$('#instructions').hide()});
     
-                // Create the renderer.
-                renderer = new THREE.WebGLRenderer();
+                // Create the renderer
+                renderer = new THREE.WebGLRenderer({ antialias: true });
                 renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(window.devicePixelRatio);
                 document.body.appendChild(renderer.domElement);
 
                 // Bind keyboard and resize events.
                 KeyboardJS.bind.axis('left', 'right', 'down', 'up', onMoveKey);
                 KeyboardJS.bind.axis('h', 'l', 'j', 'k', onMoveKey);
+                // Quick book open key on 'b'
+                KeyboardJS.bind.key('b', function(){ if ($('#book').is(':visible')) { $('#book').hide(); } else { $('#book').show(); } });
                 $(window).resize(onResize);
                 
 
                 // Set the initial game state.
                 gameState = 'initialize';
+                initAudio();
+                updateLivesHud();
+                // Ensure audio can start on first interaction if suspended
+                var resumeIfNeeded = function(){ if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); } };
+                $(window).one('mousedown keydown touchstart', resumeIfNeeded);
+
+                // Bind overlay continue actions
+                function proceedConcept(){
+                    if (gameState !== 'concept') return;
+                    $('#quantum').fadeOut(120);
+                    // If we finished the level, prompt for next
+                    if (levelCompletePending) {
+                        $('#leveldone').fadeIn(150);
+                    } else {
+                        gameState = 'fade out';
+                    }
+                }
+                $('#quantum-continue').on('click', function(e){ e.stopPropagation(); proceedConcept(); });
+                $('#quantum').on('click', function(e){ if (e.target && e.target.id === 'quantum') { proceedConcept(); }});
+                $(document).on('keydown', function(e){ 
+                    // Space/Enter: proceed concept when overlay shown
+                    if (gameState === 'concept' && (e.keyCode === 32 || e.keyCode === 13)) { e.preventDefault(); proceedConcept(); }
+                    // P/Esc: toggle pause/book
+                    if (e.keyCode === 80 /*P*/ || e.keyCode === 27 /*Esc*/ ) {
+                        if ($('#book').is(':visible')) { closeBook(); }
+                        else { openBook(); }
+                    }
+                });
+
+                // Level complete actions
+                $('#level-next').on('click', function(){
+                    $('#leveldone').fadeOut(120);
+                    levelCompletePending = false;
+                    mazeDimension += 2;
+                    lives = maxLives; // Reset lives for new level
+                    updateLivesHud();
+                    updateLevelHud();
+                    gameState = 'fade out';
+                });
+                $('#level-stay').on('click', function(){
+                    $('#leveldone').fadeOut(120);
+                    lives = maxLives; // Reset lives
+                    updateLivesHud();
+                    levelCompletePending = false;
+                    gameState = 'fade out';
+                });
+
+                // Fail actions
+                $('#retry').on('click', function(){
+                    $('#fail').hide();
+                    if (lives > 0) {
+                        // Continue playing - just resume
+                        gameState = 'play';
+                        spawnSafeTimer = 1.5; // brief immunity after hit
+                    } else {
+                        // Retry level - reset lives and restart
+                        lives = maxLives;
+                        updateLivesHud();
+                        gameState = 'fade out';
+                    }
+                });
+                $('#open-book').on('click', function(){
+                    $('#fail').hide();
+                    openBook();
+                });
+
+                // Book logic
+                var bookIndex = 0; // left page index (0-based)
+                function renderBook() {
+                    var left = bookPages[bookIndex] || {title:'', text:'', type:''};
+                    var right = bookPages[bookIndex+1] || {title:'', text:'', type:''};
+
+                    // Set page content with type styling
+                    var leftClass = left.type === 'misconception' ? 'misconception-page' : (left.type === 'concept' ? 'concept-page' : '');
+                    var rightClass = right.type === 'misconception' ? 'misconception-page' : (right.type === 'concept' ? 'concept-page' : '');
+
+                    $('#page-left').removeClass('concept-page misconception-page').addClass(leftClass);
+                    $('#page-right').removeClass('concept-page misconception-page').addClass(rightClass);
+
+                    $('#page-left').html('<h3>' + (left.title||'Empty Page') + '</h3><p>' + (left.text||'No content yet. Complete mazes to fill your notebook!') + '</p>');
+                    $('#page-right').html('<h3>' + (right.title||'') + '</h3><p>' + (right.text||'') + '</p>');
+
+                    var totalPages = Math.max(bookPages.length, 1);
+                    $('#book-page-indicator').text('Page ' + (bookIndex+1) + '-' + Math.min(bookIndex+2, totalPages) + ' of ' + totalPages);
+                }
+                function openBook(){
+                    if (!$('#book').is(':visible')) {
+                        prevGameState = gameState;
+                        gameState = 'paused';
+                        $('#book').fadeIn(120);
+                        renderBook();
+                    }
+                }
+                function closeBook(){
+                    if ($('#book').is(':visible')) {
+                        $('#book').fadeOut(120);
+                        if (prevGameState) { gameState = prevGameState; prevGameState = undefined; }
+                    }
+                }
+                function flipPrev(){
+                    if (bookIndex > 0) {
+                        // Animate: right page flips to the right
+                        $('#page-right').addClass('flip-right');
+                        $('#page-left').addClass('flip-right');
+                        setTimeout(function(){
+                            bookIndex = Math.max(0, bookIndex - 2);
+                            renderBook();
+                            setTimeout(function(){
+                                $('#page-left, #page-right').removeClass('flip-right');
+                            }, 50);
+                        }, 250);
+                    }
+                }
+                function flipNext(){
+                    if (bookIndex + 2 <= bookPages.length) {
+                        // Animate: left page flips to the left
+                        $('#page-left').addClass('flip-left');
+                        $('#page-right').addClass('flip-left');
+                        setTimeout(function(){
+                            bookIndex = bookIndex + 2;
+                            renderBook();
+                            setTimeout(function(){
+                                $('#page-left, #page-right').removeClass('flip-left');
+                            }, 50);
+                        }, 250);
+                    }
+                }
+                $('#book-prev').on('click', flipPrev);
+                $('#book-next').on('click', flipNext);
+                $('#book-close').on('click', function(){ closeBook(); });
+                // Arrow keys flip while book open
+                $(document).on('keydown', function(e){
+                    if ($('#book').is(':visible')) {
+                        if (e.keyCode === 37) { e.preventDefault(); flipPrev(); }
+                        if (e.keyCode === 39) { e.preventDefault(); flipNext(); }
+                    }
+                });
                 
                 // Start the game loop.
                 requestAnimationFrame(gameLoop);
@@ -340,9 +968,100 @@
                 left: 0px;
                 top: 0px;
                 padding: 4px;
-                color: yellow;   
+                color: yellow;
                 font-weight: bold;
             }
+
+            #lives {
+                position: absolute;
+                right: 10px;
+                top: 0px;
+                padding: 4px;
+                font-size: 20px;
+            }
+
+            #book { position: fixed; inset: 0; display:none; background: rgba(0,0,0,0.85); z-index: 20; perspective: 1500px; }
+            #book-wrap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width: 820px; max-width: 95vw; }
+            #book-title { color:#fff; text-align:center; font-size:22px; margin-bottom:8px; }
+            #book-viewport { display:flex; gap:0; justify-content:center; align-items:stretch; perspective: 1200px; }
+            .page {
+                width:380px; height:520px; background:#f5efe6; color:#222;
+                border:1px solid #ccc; padding:18px; overflow:auto;
+                box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+                transition: transform 0.5s ease, box-shadow 0.5s ease;
+                transform-style: preserve-3d;
+                backface-visibility: hidden;
+            }
+            #page-left { transform-origin: right center; border-right: 2px solid #bbb; }
+            #page-right { transform-origin: left center; border-left: none; }
+            .page h3 { margin:0 0 8px; font-size: 16px; }
+            .page p { line-height:1.45; font-size: 14px; }
+            .page.concept-page h3 { color: #2e7d32; }
+            .page.misconception-page h3 { color: #c62828; }
+            .flip-left { transform: rotateY(-25deg); box-shadow: 5px 10px 30px rgba(0,0,0,0.4); }
+            .flip-right { transform: rotateY(25deg); box-shadow: -5px 10px 30px rgba(0,0,0,0.4); }
+            #book-controls { text-align:center; margin-top:10px; }
+            #book-controls button { padding:8px 16px; margin:0 8px; cursor:pointer; border:none; border-radius:4px; font-size:14px; }
+            #book-prev, #book-next { background: #ffd54f; color:#000; font-weight:bold; }
+            #book-prev:hover, #book-next:hover { background: #ffca28; }
+            #book-close { position:absolute; right:8px; top:-6px; color:#fff; font-size:28px; cursor:pointer; }
+
+
+            #quantum {
+                position: fixed;
+                left: 0; right: 0; top: 0; bottom: 0;
+                background: rgba(0,0,0,0.75);
+                display: none;
+                z-index: 10;
+            }
+            #quantum-content {
+                position: absolute;
+                max-width: 560px;
+                background: rgba(20,20,20,0.95);
+                color: #fff;
+                border: 2px solid #fff;
+                padding: 24px 28px;
+                left: 50%; top: 50%;
+                transform: translate(-50%, -50%);
+                text-align: center;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            }
+            #quantum-title {
+                font-size: 24px;
+                font-weight: bold;
+                margin-bottom: 12px;
+                color: #76e1ff;
+            }
+            #quantum-text {
+                font-size: 16px;
+                margin-bottom: 16px;
+                line-height: 1.4;
+            }
+            #quantum-continue {
+                padding: 8px 16px;
+                background: #ffd54f;
+                color: #000;
+                border: none;
+                font-weight: bold;
+                cursor: pointer;
+            }
+
+            #leveldone { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:25; display:none; }
+            #leveldone-content { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#111; color:#fff; border:2px solid #fff; padding:22px 26px; text-align:center; width: 520px; max-width: 90vw; }
+            #leveldone-title { font-size:22px; margin-bottom:8px; color:#76e1ff; }
+            #leveldone-actions button { margin: 6px 10px; padding:8px 16px; border:none; cursor:pointer; }
+            #level-next { background:#81c784; color:#000; font-weight:bold; }
+            #level-stay { background:#ffd54f; color:#000; font-weight:bold; }
+
+            #fail { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:26; display:none; }
+            #fail-content { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#1a1a2e; color:#fff; border:2px solid #ff6e6e; padding:28px 32px; text-align:center; width: 580px; max-width: 92vw; border-radius: 8px; }
+            #fail-title { font-size:20px; margin-bottom:16px; color:#ff6e6e; }
+            #misconception-myth { font-size:18px; color:#ffab91; margin-bottom:12px; font-style:italic; line-height:1.4; }
+            #misconception-truth { font-size:16px; color:#a5d6a7; margin-bottom:16px; line-height:1.5; text-align:left; padding: 12px; background:rgba(0,0,0,0.3); border-radius:4px; }
+            #fail-text { font-size:14px; color:#bbb; margin-bottom:12px; }
+            #fail-actions button { margin: 6px 10px; padding:10px 20px; border:none; cursor:pointer; border-radius:4px; font-size:15px; }
+            #retry { background:#81c784; color:#000; font-weight:bold; }
+            #open-book { background:#ffd54f; color:#000; font-weight:bold; }
 
         </style>
         
@@ -359,14 +1078,64 @@
     </div>
     
     <div id='help'>
-        Hold down the 'I' key for instructions.
+        Hold 'I' for instructions. Press 'P' (or Esc) anytime to open the Quantum Notebook (flippable). After each exit, a concept pops up — Space/Enter or Continue.
     </div>
 
     <div id='level'>
         Level 1
     </div>
+
+    <div id='lives'>
+        ❤️ ❤️ ❤️
+    </div>
+    
+    <div id='book'>
+        <div id='book-wrap'>
+            <div id='book-close' title='Close'>&times;</div>
+            <div id='book-title'>Quantum Notebook</div>
+            <div id='book-viewport'>
+                <div id='page-left' class='page'></div>
+                <div id='page-right' class='page'></div>
+            </div>
+            <div id='book-controls'>
+                <button id='book-prev'>&larr; Prev</button>
+                <span id='book-page-indicator'>1-2</span>
+                <button id='book-next'>Next &rarr;</button>
+            </div>
+        </div>
+    </div>
+
+    <div id='quantum'>
+        <div id='quantum-content'>
+            <div id='quantum-title'>Quantum Concept</div>
+            <div id='quantum-text'>Text</div>
+            <button id='quantum-continue'>Continue</button>
+        </div>
+    </div>
+
+    <div id='fail' style='display:none;'>
+        <div id='fail-content'>
+            <div id='fail-title'>Obstacle Hit! Learn from this misconception:</div>
+            <div id='misconception-myth'></div>
+            <div id='misconception-truth'></div>
+            <div id='fail-text'>Avoid obstacles to reach the exit and learn correct concepts!</div>
+            <div id='fail-actions'>
+                <button id='retry'>Try Again</button>
+                <button id='open-book'>Notebook</button>
+            </div>
+        </div>
+    </div>
+    <div id='leveldone' style='display:none;'>
+        <div id='leveldone-content'>
+            <div id='leveldone-title'>Level Complete</div>
+            <div id='leveldone-text'>You finished this level’s 10 concepts. Proceed to the next level?</div>
+            <div id='leveldone-actions'>
+                <button id='level-next'>Next Level</button>
+                <button id='level-stay'>Stay</button>
+            </div>
+        </div>
+    </div>
     
     </body>
 
 </html>
-
